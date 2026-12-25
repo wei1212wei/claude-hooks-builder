@@ -528,17 +528,17 @@ https://wei1212wei.github.io/claude-hooks-builder/
 ## Quick Install
 
 1. Extract this ZIP into your repository root so you have:
-   - `.claude/settings.json`
-   - `.claude/hooks/guard-bash.sh`
-   - `.claude/hooks/guard-main-push.sh` (branch-aware git push guard for main/master)
+   - \${BT}.claude/settings.json\${BT}
+   - \${BT}.claude/hooks/guard-bash.sh\${BT}
+   - \${BT}.claude/hooks/guard-main-push.sh\${BT} (branch-aware git push guard for main/master)
 2. On macOS / Linux / Git Bash, make the hook scripts executable:
-   ```bash
+   \${BT}\${BT}\${BT}bash
    chmod +x .claude/hooks/guard-bash.sh .claude/hooks/guard-main-push.sh
-   ```
-3. Commit `.claude/settings.json` and `.claude/hooks/*.sh` to Git so your whole team shares the same guardrails. (Put personal overrides in `.claude/settings.local.json` and add it to `.gitignore`.)
+   \${BT}\${BT}\${BT}
+3. Commit \${BT}.claude/settings.json\${BT} and \${BT}.claude/hooks/*.sh\${BT} to Git so your whole team shares the same guardrails. (Put personal overrides in \${BT}.claude/settings.local.json\${BT} and add it to \${BT}.gitignore\${BT}.)
 
 ## How Exit Code 2 Works in Claude Code
-When a `PreToolUse` hook exits with code `2`, Claude Code blocks the dangerous command before execution and sends the hook's `stderr` message back to Claude so it chooses a safer alternative automatically.
+When a \${BT}PreToolUse\${BT} hook exits with code \${BT}2\${BT}, Claude Code blocks the dangerous command before execution and sends the hook's \${BT}stderr\${BT} message back to Claude so it chooses a safer alternative automatically.
 `;
 }
 

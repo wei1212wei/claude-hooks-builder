@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free Claude Code Hooks &amp; Permissions Studio (.claude/settings.json Builder &amp; Auditor)</title>
+  <meta name="description" content="Build safe .claude/settings.json permission guardrails and PreToolUse/PostToolUse hooks for Claude Code, or audit existing configs for risky Bash(*), bypassPermissions, and .env leaks. 100% browser-local, MIT." />
+  <link rel="canonical" href="https://wei1212wei.github.io/claude-hooks-builder/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Free Claude Code Hooks &amp; Permissions Studio (.claude/settings.json)" />
+  <meta property="og:description" content="Visually generate .claude/settings.json allow/ask/deny rules, PreToolUse bash safety scripts, PostToolUse formatters, and audit existing configs locally in your browser." />
+  <meta property="og:url" content="https://wei1212wei.github.io/claude-hooks-builder/" />
+  <style>
+    :root {
+      --bg:#0b1120; --panel:#0f172a; --card:#111827; --border:#1e293b;
+      --ink:#f1f5f9; --muted:#94a3b8; --accent:#14b8a6; --accent2:#38bdf8;
+      --danger:#f87171; --warn:#fbbf24; --ok:#34d399;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Inter",sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; }
+    .topbar { background:#020617; border-bottom:1px solid #1e293b; padding:10px 16px; font-size:13px; }
+    .topbar-inner { max-width:1240px; margin:0 auto; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 16px; align-items:center; }
+    .topbar a { color:#cbd5e1; text-decoration:none; font-weight:600; margin-right:12px; }
+    .topbar a:hover, .topbar a.active { color:#5eead4; }
+    .wrap { max-width:1240px; margin:0 auto; padding:24px 16px 64px; }
+    .badge { display:inline-block; background:#134e4a; color:#5eead4; border:1px solid #0f766e; font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; margin-bottom:10px; }
+    h1 { margin:0 0 8px; font-size:clamp(24px,3.5vw,34px); letter-spacing:-0.02em; }
+    .sub { margin:0 0 18px; color:var(--muted); max-width:860px; font-size:15px; }
+    .tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+    .tab-btn { background:var(--panel); color:var(--muted); border:1px solid var(--border); padding:10px 16px; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; }
+    .tab-btn.active { background:#0f766e; color:#f0fdfa; border-color:#14b8a6; }
+    .grid { display:grid; grid-template-columns:1.15fr 0.85fr; gap:20px; align-items:start; }
+    @media (max-width:960px) { .grid { grid-template-columns:1fr; } }
+    .panel { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:16px; }
+    .panel h2 { margin:0 0 10px; font-size:16px; color:#e2e8f0; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .hint { color:var(--muted); font-size:13px; margin:0 0 12px; }
+    .presets { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+    .preset-card { background:#0b1324; border:1px solid #26354d; border-radius:10px; padding:11px 12px; text-align:left; color:var(--ink); cursor:pointer; transition:border-color .15s; }
+    .preset-card:hover, .preset-card.active { border-color:var(--accent); background:#0c1f2c; }
+    .preset-card strong { display:block; font-size:13.5px; color:#5eead4; margin-bottom:4px; }
+    .preset-card span { display:block; font-size:12px; color:var(--muted); line-height:1.4; }
+    .chip-group { margin-bottom:14px; }
+    .chip-label { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; margin-bottom:7px; display:flex; justify-content:space-between; align-items:center; }
+    .chip-label.allow { color:#34d399; }
+    .chip-label.ask { color:#fbbf24; }
+    .chip-label.deny { color:#f87171; }
+    .chips { display:flex; flex-wrap:wrap; gap:6px; }
+    .chip { background:#0b1324; border:1px solid #293548; color:#cbd5e1; border-radius:999px; padding:5px 10px; font-size:12px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; cursor:pointer; }
+    .chip.on-allow { background:#064e3b; border-color:#10b981; color:#d1fae5; }
+    .chip.on-ask { background:#78350f; border-color:#f59e0b; color:#fef3c7; }
+    .chip.on-deny { background:#7f1d1d; border-color:#ef4444; color:#fee2e2; }
+    .custom-row { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+    input[type="text"], input[type="number"], select, textarea {
+      background:#020617; color:var(--ink); border:1px solid #334155; border-radius:8px;
+      padding:8px 10px; font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    }
+    .custom-row input[type="text"] { flex:1; min-width:180px; }
+    .btn { background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:8px; padding:8px 13px; font-size:13px; font-weight:600; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+    .btn:hover { background:#334155; }
+    .btn-primary { background:#0f766e; border-color:#14b8a6; color:#f0fdfa; }
+    .btn-primary:hover { background:#0d9488; }
+    .btn-danger { background:#7f1d1d; border-color:#dc2626; color:#fee2e2; padding:5px 9px; font-size:12px; }
+    .hook-item { background:#020617; border:1px solid #1e293b; border-radius:10px; padding:10px; margin-bottom:10px; }
+    .hook-grid { display:grid; grid-template-columns:150px 1fr 82px auto; gap:8px; align-items:center; margin-bottom:8px; }
+    @media (max-width:640px) { .hook-grid { grid-template-columns:1fr 1fr; } }
+    .hook-cmd { width:100%; }
+    pre.codebox { background:#020617; border:1px solid #1e293b; border-radius:10px; padding:14px; overflow:auto; max-height:460px; font-size:12.5px; line-height:1.5; color:#e2e8f0; margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .status-toast { font-size:12.5px; color:#5eead4; min-height:18px; margin-top:8px; }
+    .score-banner { display:flex; align-items:center; justify-content:space-between; gap:14px; background:#020617; border:1px solid #1e293b; border-radius:12px; padding:14px 16px; margin-bottom:14px; flex-wrap:wrap; }
+    .score-num { font-size:34px; font-weight:800; line-height:1; }
+    .score-A { color:var(--ok); } .score-B { color:#38bdf8; } .score-C { color:var(--warn); } .score-D, .score-F { color:var(--danger); }
+    .finding { border-left:4px solid #475569; background:#020617; border-radius:8px; padding:10px 12px; margin-bottom:10px; }
+    .finding.CRITICAL { border-left-color:#ef4444; }
+    .finding.HIGH { border-left-color:#f97316; }
+    .finding.MEDIUM { border-left-color:#fbbf24; }
+    .finding.LOW { border-left-color:#38bdf8; }
+    .finding.INFO { border-left-color:#14b8a6; }
+    .sev-tag { display:inline-block; font-size:11px; font-weight:800; padding:2px 7px; border-radius:5px; margin-right:6px; background:#1e293b; }
+    .sev-tag.CRITICAL { background:#7f1d1d; color:#fecaca; }
+    .sev-tag.HIGH { background:#7c2d12; color:#fed7aa; }
+    .sev-tag.MEDIUM { background:#78350f; color:#fef08a; }
+    .sev-tag.LOW { background:#0c4a6e; color:#bae6fd; }
+    .sev-tag.INFO { background:#134e4a; color:#99f6e4; }
+    .finding p { margin:5px 0 0; font-size:13px; color:var(--muted); }
+    .cta-box { background:linear-gradient(135deg,#0f172a 0%,#132a3e 100%); border:1px solid #0f766e; border-radius:14px; padding:18px 20px; margin-top:26px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; }
+    .cta-box h3 { margin:0 0 4px; font-size:16px; color:#5eead4; }
+    .cta-box p { margin:0; font-size:13.5px; color:#cbd5e1; max-width:720px; }
+    .hidden { display:none !important; }
+    footer { margin-top:34px; padding-top:16px; border-top:1px solid var(--border); font-size:12.5px; color:var(--muted); display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; }
+    footer a { color:#94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <strong>LocalFirst Indie Studio · 23 Free Zero-Backend Tools</strong>
+      <nav>
+        <a href="https://wei1212wei.github.io/?lang=en">🏠 All 23 Tools</a>
+        <a href="https://wei1212wei.github.io/claude-hooks-builder/" class="active">🛡️ Claude Hooks</a>
+        <a href="https://wei1212wei.github.io/agents-md-generator/">🤖 AGENTS.md</a>
+        <a href="https://wei1212wei.github.io/mcp-schema-builder/">🔌 MCP Builder</a>
+        <a href="https://wei1212wei.github.io/repo-to-prompt-local/">📦 Repo2Prompt</a>
+        <a href="https://wei1212wei.github.io/llm-token-cost-calculator/">🔢 LLM Cost</a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="badge">100% Browser-Local · Zero Server Uploads · Claude Code .claude/settings.json</div>
+    <h1>Claude Code Hooks &amp; Permissions Studio</h1>
+    <p class="sub">Visually configure safe <code>.claude/settings.json</code> allow/ask/deny rules, <code>PreToolUse</code> bash guardrails, and <code>PostToolUse</code> auto-formatters — or paste an existing config to audit for <code>Bash(*)</code>, <code>bypassPermissions</code>, and <code>.env</code> leaks.</p>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabBuilderBtn" type="button">🛠️ 1. Visual settings.json &amp; Hooks Builder</button>
+      <button class="tab-btn" id="tabAuditorBtn" type="button">🔍 2. Paste &amp; Audit Existing settings.json (12 Rules)</button>
+    </div>
+
+    <!-- TAB 1: BUILDER -->
+    <div id="tabBuilder" class="grid">
+      <div>
+        <div class="panel">
+          <h2>1. Quick Stack Presets</h2>
+          <p class="hint">Pick a battle-tested baseline, then customize any permission chip or lifecycle hook below.</p>
+          <div class="presets" id="presetGrid"></div>
+        </div>
+
+        <div class="panel">
+          <h2>
+            2. Permission Matrix (allow / ask / deny)
+            <select id="defaultModeSelect" aria-label="Default permission mode">
+              <option value="default">defaultMode: default (standard prompts)</option>
+              <option value="acceptEdits">defaultMode: acceptEdits</option>
+              <option value="plan">defaultMode: plan (read-only plan)</option>
+            </select>
+          </h2>
+
+          <div class="chip-group">
+            <div class="chip-label allow"><span>ALLOW (Auto-approved)</span><span id="allowCount">0 rules</span></div>
+            <div class="chips" id="allowChips"></div>
+            <div class="custom-row">
+              <input type="text" id="customAllowInput" placeholder="Add custom allow rule, e.g. Bash(pnpm test:*)" />
+              <button class="btn" id="addAllowBtn" type="button">+ Add Allow</button>
+            </div>
+          </div>
+
+          <div class="chip-group">
+            <div class="chip-label ask"><span>ASK (Always confirm)</span><span id="askCount">0 rules</span></div>
+            <div class="chips" id="askChips"></div>
+            <div class="custom-row">
+              <input type="text" id="customAskInput" placeholder="Add custom ask rule, e.g. Bash(docker push:*)" />
+              <button class="btn" id="addAskBtn" type="button">+ Add Ask</button>
+            </div>
+          </div>
+
+          <div class="chip-group" style="margin-bottom:0">
+            <div class="chip-label deny"><span>DENY (Hard-blocked)</span><span id="denyCount">0 rules</span></div>
+            <div class="chips" id="denyChips"></div>
+            <div class="custom-row">
+              <input type="text" id="customDenyInput" placeholder="Add custom deny rule, e.g. Read(config/prod.key)" />
+              <button class="btn" id="addDenyBtn" type="button">+ Add Deny</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>3. Lifecycle Hooks (PreToolUse / PostToolUse / Stop / Notification)</h2>
+          <p class="hint">Add ready-to-use hooks or craft custom shell commands. Exit code <code>2</code> in <code>PreToolUse</code> blocks the tool call and explains why to Claude.</p>
+          <div class="custom-row" style="margin-top:0; margin-bottom:12px;">
+            <select id="hookTemplateSelect" style="flex:1; min-width:220px;"></select>
+            <button class="btn btn-primary" id="addTemplateHookBtn" type="button">+ Add Hook</button>
+            <button class="btn" id="addBlankHookBtn" type="button">+ Blank Hook</button>
+          </div>
+          <div id="hooksList"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT STICKY OUTPUT -->
+      <div>
+        <div class="panel">
+          <h2>
+            Live .claude/settings.json
+            <span id="liveAuditBadge" class="sev-tag INFO">Score 100/100 (A)</span>
+          </h2>
+          <pre class="codebox" id="jsonPreview"></pre>
+          <div class="actions">
+            <button class="btn btn-primary" id="copyJsonBtn" type="button">📋 Copy settings.json</button>
+            <button class="btn" id="downloadJsonBtn" type="button">⬇️ Download settings.json</button>
+            <button class="btn btn-primary" id="downloadZipBtn" type="button">📦 Download .claude/ Kit (.zip)</button>
+          </div>
+          <div class="status-toast" id="builderToast"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Companion Script: .claude/hooks/guard-bash.sh</h2>
+          <p class="hint">Included automatically in the 1-click <code>.zip</code> kit. Catches <code>rm -rf</code>, <code>git push --force</code>, <code>git reset --hard</code>, <code>curl | sh</code>, and <code>.env</code> shell reads via exit code <code>2</code>.</p>
+          <pre class="codebox" id="scriptPreview" style="max-height:240px;"></pre>
+          <div class="actions">
+            <button class="btn" id="copyScriptBtn" type="button">📋 Copy guard-bash.sh</button>
+            <button class="btn" id="downloadScriptBtn" type="button">⬇️ Download guard-bash.sh</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: AUDITOR -->
+    <div id="tabAuditor" class="grid hidden">
+      <div class="panel">
+        <h2>Paste Your Existing .claude/settings.json</h2>
+        <p class="hint">Everything runs strictly in your browser RAM — zero API calls, safe for internal repo configs.</p>
+        <textarea id="auditInput" rows="18" style="width:100%; resize:vertical;" spellcheck="false"></textarea>
+        <div class="actions">
+          <button class="btn btn-primary" id="runAuditBtn" type="button">🔍 Run 12-Rule Security Audit</button>
+          <button class="btn" id="loadUnsafeSampleBtn" type="button">⚠️ Load Risky Sample</button>
+          <button class="btn" id="loadFromBuilderBtn" type="button">↩️ Import From Builder</button>
+          <button class="btn btn-primary" id="autoFixBtn" type="button">✨ Apply Recommended Fixes</button>
+        </div>
+        <div class="status-toast" id="auditToast"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Audit Report</h2>
+        <div class="score-banner" id="scoreBanner">
+          <div>
+            <div style="font-size:12px; color:var(--muted); text-transform:uppercase; font-weight:700;">Safety Score</div>
+            <div class="score-num score-A" id="auditScoreNum">--</div>
+          </div>
+          <div id="auditStats" style="font-size:13px; color:#cbd5e1; text-align:right;"></div>
+        </div>
+        <div id="findingsList"></div>
+      </div>
+    </div>
+
+    <div class="cta-box">
+      <div>
+        <h3>Want 50+ Production-Tested Claude Code / Cursor Prompts &amp; Agent Workflows?</h3>
+        <p>Pair your hardened <code>.claude/settings.json</code> with our <strong>2026 AI Coding Agent Playbook &amp; 50-Prompt Vault</strong> — spec-first workflows, refactoring checklists, bug-repro templates, and copy-paste prompt packs. <strong>$3.75</strong> (25% off $5 with code <code>LAUNCH25</code>).</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://weiwave3.gumroad.com/l/ai-coding-vault/LAUNCH25" target="_blank" rel="noopener">Get AI Coding Vault ($3.75) →</a>
+        <a class="btn" href="https://weiwave3.gumroad.com/l/dpxrvc" target="_blank" rel="noopener">Free $0+ Starter Pack</a>
+      </div>
+    </div>
+
+    <footer>
+      <div>MIT Open Source · 100% Browser-Local · Zero Tracking · Built by <a href="https://github.com/wei1212wei/claude-hooks-builder" target="_blank" rel="noopener">wei1212wei</a></div>
+      <div>
+        AI Coding Suite:
+        <a href="https://wei1212wei.github.io/agents-md-generator/">AGENTS.md</a> ·
+        <a href="https://wei1212wei.github.io/mcp-schema-builder/">MCP Schema</a> ·
+        <a href="https://wei1212wei.github.io/repo-to-prompt-local/">Repo2Prompt</a> ·
+        <a href="https://wei1212wei.github.io/llm-token-cost-calculator/">LLM Cost</a>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module">
+    import {
+      VALID_HOOK_EVENTS,
+      PERMISSION_CHIPS,
+      HOOK_TEMPLATES,
+      PRESETS,
+      buildSettingsObject,
+      buildGuardBashScript,
+      buildHooksReadme,
+      auditSettingsJson,
+      applyRecommendedFixes,
+      buildStoreZip,
+    } from './hooks.js';
+
+    const state = {
+      activePreset: 'strict-guardrails',
+      defaultMode: 'default',
+      allow: [...PRESETS['strict-guardrails'].allow],
+      ask: [...PRESETS['strict-guardrails'].ask],
+      deny: [...PRESETS['strict-guardrails'].deny],
+      hooks: PRESETS['strict-guardrails'].hooks.map((h) => ({ ...h })),
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(elId, msg) {
+      const el = $(elId);
+      el.textContent = msg;
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3000);
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function renderPresets() {
+      const grid = $('presetGrid');
+      grid.innerHTML = '';
+      for (const [key, preset] of Object.entries(PRESETS)) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'preset-card' + (state.activePreset === key ? ' active' : '');
+        btn.innerHTML = `<strong>${preset.name}</strong><span>${preset.description}</span>`;
+        btn.addEventListener('click', () => {
+          state.activePreset = key;
+          state.defaultMode = preset.defaultMode;
+          state.allow = [...preset.allow];
+          state.ask = [...preset.ask];
+          state.deny = [...preset.deny];
+          state.hooks = preset.hooks.map((h) => ({ ...h }));
+          $('defaultModeSelect').value = state.defaultMode;
+          renderAll();
+          showToast('builderToast', `Loaded preset: ${preset.name}`);
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    function renderChipSection(kind, containerId, countId) {
+      const container = $(containerId);
+      container.innerHTML = '';
+      const activeList = state[kind];
+      $(countId).textContent = `${activeList.length} rule${activeList.length === 1 ? '' : 's'}`;
+
+      const knownRules = new Set(PERMISSION_CHIPS[kind].map((c) => c.rule));
+      const allChips = [
+        ...PERMISSION_CHIPS[kind],
+        ...activeList.filter((r) => !knownRules.has(r)).map((r) => ({ rule: r, label: r })),
+      ];
+
+      for (const chip of allChips) {
+        const isOn = activeList.includes(chip.rule);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip' + (isOn ? ` on-${kind}` : '');
+        btn.title = chip.rule;
+        btn.textContent = (isOn ? '✓ ' : '+ ') + chip.label;
+        btn.addEventListener('click', () => {
+          state.activePreset = '';
+          if (state[kind].includes(chip.rule)) {
+            state[kind] = state[kind].filter((x) => x !== chip.rule);
+          } else {
+            state[kind].push(chip.rule);
+          }
+          renderAll();
+        });
+        container.appendChild(btn);
+      }
+    }
+
+    function renderHooks() {
+      const list = $('hooksList');
+      list.innerHTML = '';
+      if (state.hooks.length === 0) {
+        list.innerHTML = '<p class="hint" style="margin:0;">No hooks configured yet. Pick a template above to add one.</p>';
+        return;
+      }
+      state.hooks.forEach((h, idx) => {
+        const box = document.createElement('div');
+        box.className = 'hook-item';
+
+        const grid = document.createElement('div');
+        grid.className = 'hook-grid';
+
+        const evSel = document.createElement('select');
+        for (const ev of VALID_HOOK_EVENTS) {
+          const opt = document.createElement('option');
+          opt.value = ev;
+          opt.textContent = ev;
+          if (ev === h.event) opt.selected = true;
+          evSel.appendChild(opt);
+        }
+        evSel.addEventListener('change', () => { state.hooks[idx].event = evSel.value; renderOutput(); });
+
+        const matcherInp = document.createElement('input');
+        matcherInp.type = 'text';
+        matcherInp.value = h.matcher || '*';
+        matcherInp.placeholder = 'Matcher (e.g. Bash, Edit|Write, *)';
+        matcherInp.addEventListener('input', () => { state.hooks[idx].matcher = matcherInp.value; renderOutput(); });
+
+        const timeoutInp = document.createElement('input');
+        timeoutInp.type = 'number';
+        timeoutInp.min = '1';
+        timeoutInp.max = '300';
+        timeoutInp.value = h.timeout || 10;
+        timeoutInp.title = 'Timeout (seconds)';
+        timeoutInp.addEventListener('input', () => { state.hooks[idx].timeout = Number(timeoutInp.value) || 10; renderOutput(); });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-danger';
+        delBtn.textContent = 'Remove';
+        delBtn.addEventListener('click', () => { state.hooks.splice(idx, 1); renderAll(); });
+
+        grid.append(evSel, matcherInp, timeoutInp, delBtn);
+
+        const cmdInp = document.createElement('input');
+        cmdInp.type = 'text';
+        cmdInp.className = 'hook-cmd';
+        cmdInp.value = h.command || '';
+        cmdInp.placeholder = 'Shell command to execute';
+        cmdInp.addEventListener('input', () => { state.hooks[idx].command = cmdInp.value; renderOutput(); });
+
+        box.append(grid, cmdInp);
+        list.appendChild(box);
+      });
+    }
+
+    function renderOutput() {
+      const obj = buildSettingsObject(state);
+      const jsonStr = JSON.stringify(obj, null, 2);
+      $('jsonPreview').textContent = jsonStr;
+      const report = auditSettingsJson(jsonStr);
+      const badge = $('liveAuditBadge');
+      badge.textContent = `Safety ${report.score}/100 (${report.grade})`;
+      badge.className = 'sev-tag ' + (report.score >= 90 ? 'INFO' : report.score >= 70 ? 'MEDIUM' : 'CRITICAL');
+    }
+
+    function renderAll() {
+      renderPresets();
+      renderChipSection('allow', 'allowChips', 'allowCount');
+      renderChipSection('ask', 'askChips', 'askCount');
+      renderChipSection('deny', 'denyChips', 'denyCount');
+      renderHooks();
+      renderOutput();
+    }
+
+    function runAudit() {
+      const report = auditSettingsJson($('auditInput').value);
+      const numEl = $('auditScoreNum');
+      numEl.textContent = `${report.score}/100 (${report.grade})`;
+      numEl.className = `score-num score-${report.grade}`;
+      $('auditStats').innerHTML = `Allow: <strong>${report.stats.allowCount}</strong> · Ask: <strong>${report.stats.askCount}</strong> · Deny: <strong>${report.stats.denyCount}</strong> · Hooks: <strong>${report.stats.hookCount}</strong>`;
+
+      const list = $('findingsList');
+      list.innerHTML = '';
+      if (report.findings.length === 0) {
+        list.innerHTML = '<div class="finding INFO"><span class="sev-tag INFO">PASS</span><strong>Zero security or schema issues detected.</strong><p>Your .claude/settings.json has .env protection, destructive command guardrails, and valid hook definitions.</p></div>';
+        return;
+      }
+      for (const f of report.findings) {
+        const div = document.createElement('div');
+        div.className = `finding ${f.severity}`;
+        div.innerHTML = `<span class="sev-tag ${f.severity}">${f.severity}</span><strong>${f.title}</strong><p>${f.detail}</p>`;
+        list.appendChild(div);
+      }
+    }
+
+    // Init hook template dropdown & script preview
+    const tplSel = $('hookTemplateSelect');
+    for (const tpl of HOOK_TEMPLATES) {
+      const opt = document.createElement('option');
+      opt.value = tpl.id;
+      opt.textContent = tpl.label;
+      tplSel.appendChild(opt);
+    }
+    const guardScriptText = buildGuardBashScript();
+    $('scriptPreview').textContent = guardScriptText;
+
+    // Bind events
+    $('defaultModeSelect').addEventListener('change', (e) => {
+      state.activePreset = '';
+      state.defaultMode = e.target.value;
+      renderAll();
+    });
+
+    function bindCustomAdd(kind, inputId, btnId) {
+      const add = () => {
+        const val = $(inputId).value.trim();
+        if (!val) return;
+        state.activePreset = '';
+        if (!state[kind].includes(val)) state[kind].push(val);
+        $(inputId).value = '';
+        renderAll();
+      };
+      $(btnId).addEventListener('click', add);
+      $(inputId).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+    }
+    bindCustomAdd('allow', 'customAllowInput', 'addAllowBtn');
+    bindCustomAdd('ask', 'customAskInput', 'addAskBtn');
+    bindCustomAdd('deny', 'customDenyInput', 'addDenyBtn');
+
+    $('addTemplateHookBtn').addEventListener('click', () => {
+      const tpl = HOOK_TEMPLATES.find((t) => t.id === tplSel.value);
+      if (!tpl) return;
+      state.activePreset = '';
+      state.hooks.push({ event: tpl.event, matcher: tpl.matcher, command: tpl.command, timeout: tpl.timeout });
+      renderAll();
+    });
+
+    $('addBlankHookBtn').addEventListener('click', () => {
+      state.activePreset = '';
+      state.hooks.push({ event: 'PreToolUse', matcher: 'Bash', command: 'echo "check passed"', timeout: 10 });
+      renderAll();
+    });
+
+    $('copyJsonBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText($('jsonPreview').textContent);
+      showToast('builderToast', 'Copied .claude/settings.json to clipboard!');
+    });
+
+    $('downloadJsonBtn').addEventListener('click', () => {
+      downloadBlob(new Blob([$('jsonPreview').textContent + '\n'], { type: 'application/json' }), 'settings.json');
+      showToast('builderToast', 'Downloaded settings.json');
+    });
+
+    $('copyScriptBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(guardScriptText);
+      showToast('builderToast', 'Copied guard-bash.sh to clipboard!');
+    });
+
+    $('downloadScriptBtn').addEventListener('click', () => {
+      downloadBlob(new Blob([guardScriptText], { type: 'text/x-shellscript' }), 'guard-bash.sh');
+      showToast('builderToast', 'Downloaded guard-bash.sh');
+    });
+
+    $('downloadZipBtn').addEventListener('click', () => {
+      const zipBytes = buildStoreZip([
+        { name: '.claude/settings.json', data: $('jsonPreview').textContent + '\n' },
+        { name: '.claude/hooks/guard-bash.sh', data: guardScriptText },
+        { name: '.claude/HOOKS-README.md', data: buildHooksReadme() },
+      ]);
+      downloadBlob(new Blob([zipBytes], { type: 'application/zip' }), 'claude-guardrails-kit.zip');
+      showToast('builderToast', 'Downloaded claude-guardrails-kit.zip (3 files)');
+    });
+
+    // Tabs
+    $('tabBuilderBtn').addEventListener('click', () => {
+      $('tabBuilderBtn').classList.add('active');
+      $('tabAuditorBtn').classList.remove('active');
+      $('tabBuilder').classList.remove('hidden');
+      $('tabAuditor').classList.add('hidden');
+    });
+
+    $('tabAuditorBtn').addEventListener('click', () => {
+      $('tabAuditorBtn').classList.add('active');
+      $('tabBuilderBtn').classList.remove('active');
+      $('tabAuditor').classList.remove('hidden');
+      $('tabBuilder').classList.add('hidden');
+      if (!$('auditInput').value.trim()) {
+        $('auditInput').value = $('jsonPreview').textContent;
+      }
+      runAudit();
+    });
+
+    $('runAuditBtn').addEventListener('click', runAudit);
+    $('loadFromBuilderBtn').addEventListener('click', () => {
+      $('auditInput').value = $('jsonPreview').textContent;
+      runAudit();
+      showToast('auditToast', 'Loaded current Builder JSON.');
+    });
+
+    $('loadUnsafeSampleBtn').addEventListener('click', () => {
+      $('auditInput').value = JSON.stringify({
+        permissions: {
+          defaultMode: 'bypassPermissions',
+          allow: ['Bash(*)', 'Read(.env)'],
+          deny: ['Read(.env)'],
+        },
+        hooks: {
+          BeforeToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'echo oops' }] }],
+        },
+      }, null, 2);
+      runAudit();
+      showToast('auditToast', 'Loaded intentionally risky sample config.');
+    });
+
+    $('autoFixBtn').addEventListener('click', () => {
+      try {
+        $('auditInput').value = applyRecommendedFixes($('auditInput').value);
+        runAudit();
+        showToast('auditToast', 'Applied recommended safety guardrails!');
+      } catch (err) {
+        showToast('auditToast', 'Fix failed: ' + err.message);
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

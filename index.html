@@ -94,10 +94,11 @@
 <body>
   <div class="topbar">
     <div class="topbar-inner">
-      <strong>LocalFirst Indie Studio · 23 Free Zero-Backend Tools</strong>
+      <strong>LocalFirst Indie Studio · 25 Free Zero-Backend Tools</strong>
       <nav>
-        <a href="https://wei1212wei.github.io/?lang=en">🏠 All 23 Tools</a>
+        <a href="https://wei1212wei.github.io/?lang=en">🏠 All 25 Tools</a>
         <a href="https://wei1212wei.github.io/claude-hooks-builder/" class="active">🛡️ Claude Hooks</a>
+        <a href="https://wei1212wei.github.io/env-secret-redactor/">🔐 Secret Redactor</a>
         <a href="https://wei1212wei.github.io/agents-md-generator/">🤖 AGENTS.md</a>
         <a href="https://wei1212wei.github.io/mcp-schema-builder/">🔌 MCP Builder</a>
         <a href="https://wei1212wei.github.io/repo-to-prompt-local/">📦 Repo2Prompt</a>
@@ -192,12 +193,16 @@
         </div>
 
         <div class="panel">
-          <h2>Companion Script: .claude/hooks/guard-bash.sh</h2>
-          <p class="hint">Included automatically in the 1-click <code>.zip</code> kit. Catches <code>rm -rf</code>, <code>git push --force</code>, <code>git reset --hard</code>, <code>curl | sh</code>, and <code>.env</code> shell reads via exit code <code>2</code>.</p>
+          <h2>Companion Guardrail Scripts (Bundled in 1-Click .zip)</h2>
+          <div class="tabs" style="margin-bottom:10px;">
+            <button class="tab-btn active" id="scriptTabBash" type="button" style="padding:6px 11px;font-size:12.5px;">🛡️ guard-bash.sh (rm -rf &amp; .env)</button>
+            <button class="tab-btn" id="scriptTabMain" type="button" style="padding:6px 11px;font-size:12.5px;">🌿 guard-main-push.sh (Protect main/master)</button>
+          </div>
+          <p class="hint" id="scriptHint">Included automatically in the 1-click <code>.zip</code> kit. Catches <code>rm -rf</code>, <code>git push --force</code>, <code>git reset --hard</code>, <code>curl | sh</code>, and <code>.env</code> shell reads via exit code <code>2</code>.</p>
           <pre class="codebox" id="scriptPreview" style="max-height:240px;"></pre>
           <div class="actions">
-            <button class="btn" id="copyScriptBtn" type="button">📋 Copy guard-bash.sh</button>
-            <button class="btn" id="downloadScriptBtn" type="button">⬇️ Download guard-bash.sh</button>
+            <button class="btn" id="copyScriptBtn" type="button">📋 Copy Script</button>
+            <button class="btn" id="downloadScriptBtn" type="button">⬇️ Download Script</button>
           </div>
         </div>
       </div>
@@ -262,6 +267,7 @@
       PRESETS,
       buildSettingsObject,
       buildGuardBashScript,
+      buildGuardMainPushScript,
       buildHooksReadme,
       auditSettingsJson,
       applyRecommendedFixes,
@@ -458,7 +464,20 @@
       tplSel.appendChild(opt);
     }
     const guardScriptText = buildGuardBashScript();
-    $('scriptPreview').textContent = guardScriptText;
+    const mainPushScriptText = buildGuardMainPushScript();
+    let activeScriptTab = 'bash';
+    function renderScriptPreview() {
+      const isMain = activeScriptTab === 'main';
+      $('scriptTabBash').classList.toggle('active', !isMain);
+      $('scriptTabMain').classList.toggle('active', isMain);
+      $('scriptPreview').textContent = isMain ? mainPushScriptText : guardScriptText;
+      $('scriptHint').innerHTML = isMain
+        ? 'Branch-aware <code>PreToolUse</code> hook: lets Claude push to feature branches while blocking direct pushes to <code>main</code>/<code>master</code>/<code>production</code> (including bare <code>git push</code> via <code>git rev-parse --abbrev-ref HEAD</code>).'
+        : 'Included automatically in the 1-click <code>.zip</code> kit. Catches <code>rm -rf</code>, <code>git push --force</code>, <code>git reset --hard</code>, <code>curl | sh</code>, and <code>.env</code> shell reads via exit code <code>2</code>.';
+    }
+    $('scriptTabBash').addEventListener('click', () => { activeScriptTab = 'bash'; renderScriptPreview(); });
+    $('scriptTabMain').addEventListener('click', () => { activeScriptTab = 'main'; renderScriptPreview(); });
+    renderScriptPreview();
 
     // Bind events
     $('defaultModeSelect').addEventListener('change', (e) => {
@@ -508,23 +527,28 @@
     });
 
     $('copyScriptBtn').addEventListener('click', async () => {
-      await navigator.clipboard.writeText(guardScriptText);
-      showToast('builderToast', 'Copied guard-bash.sh to clipboard!');
+      const txt = activeScriptTab === 'main' ? mainPushScriptText : guardScriptText;
+      const name = activeScriptTab === 'main' ? 'guard-main-push.sh' : 'guard-bash.sh';
+      await navigator.clipboard.writeText(txt);
+      showToast('builderToast', `Copied ${name} to clipboard!`);
     });
 
     $('downloadScriptBtn').addEventListener('click', () => {
-      downloadBlob(new Blob([guardScriptText], { type: 'text/x-shellscript' }), 'guard-bash.sh');
-      showToast('builderToast', 'Downloaded guard-bash.sh');
+      const txt = activeScriptTab === 'main' ? mainPushScriptText : guardScriptText;
+      const name = activeScriptTab === 'main' ? 'guard-main-push.sh' : 'guard-bash.sh';
+      downloadBlob(new Blob([txt], { type: 'text/x-shellscript' }), name);
+      showToast('builderToast', `Downloaded ${name}`);
     });
 
     $('downloadZipBtn').addEventListener('click', () => {
       const zipBytes = buildStoreZip([
         { name: '.claude/settings.json', data: $('jsonPreview').textContent + '\n' },
         { name: '.claude/hooks/guard-bash.sh', data: guardScriptText },
+        { name: '.claude/hooks/guard-main-push.sh', data: mainPushScriptText },
         { name: '.claude/HOOKS-README.md', data: buildHooksReadme() },
       ]);
       downloadBlob(new Blob([zipBytes], { type: 'application/zip' }), 'claude-guardrails-kit.zip');
-      showToast('builderToast', 'Downloaded claude-guardrails-kit.zip (3 files)');
+      showToast('builderToast', 'Downloaded claude-guardrails-kit.zip (4 files)');
     });
 
     // Tabs

@@ -4,13 +4,14 @@ import {
   PRESETS,
   buildSettingsObject,
   buildGuardBashScript,
+  buildGuardMainPushScript,
   buildHooksReadme,
   auditSettingsJson,
   applyRecommendedFixes,
   buildStoreZip,
 } from './hooks.js';
 
-test('all 4 presets build clean settings.json passing safety audit with grade A (score >= 95)', () => {
+test('all 5 presets build clean settings.json passing safety audit with grade A (score >= 95)', () => {
   for (const [key, preset] of Object.entries(PRESETS)) {
     const obj = buildSettingsObject(preset);
     const json = JSON.stringify(obj, null, 2);
@@ -65,19 +66,34 @@ test('applyRecommendedFixes hardens an unsafe settings.json cleanly', () => {
   assert.ok(parsed.permissions.deny.includes('Bash(rm -rf:*)'));
 });
 
-test('buildStoreZip packs settings.json, guard-bash.sh, and HOOKS-README.md with valid PK headers', () => {
-  const settings = JSON.stringify(buildSettingsObject(PRESETS['strict-guardrails']), null, 2);
+test('auditor warns when Bash(git push:*) is allowed without a PreToolUse branch guard', () => {
+  const cfg = JSON.stringify({
+    permissions: {
+      allow: ['Bash(git push:*)'],
+      deny: ['Read(.env)', 'Bash(rm -rf:*)', 'Bash(git push --force:*)'],
+    },
+  });
+  const report = auditSettingsJson(cfg);
+  assert.ok(report.findings.some((f) => f.code === 'UNPROTECTED_GIT_PUSH_ALLOW'));
+});
+
+test('buildStoreZip packs settings.json, guard-bash.sh, guard-main-push.sh, and HOOKS-README.md with valid PK headers', () => {
+  const settings = JSON.stringify(buildSettingsObject(PRESETS['feature-branch-flow']), null, 2);
   const script = buildGuardBashScript();
+  const mainGuard = buildGuardMainPushScript();
   const readme = buildHooksReadme();
   assert.ok(script.includes('exit 2'));
+  assert.ok(mainGuard.includes('git rev-parse --abbrev-ref HEAD'));
+  assert.ok(mainGuard.includes('exit 2'));
   const zip = buildStoreZip([
     { name: '.claude/settings.json', data: settings },
     { name: '.claude/hooks/guard-bash.sh', data: script },
+    { name: '.claude/hooks/guard-main-push.sh', data: mainGuard },
     { name: '.claude/HOOKS-README.md', data: readme },
   ]);
   assert.equal(zip[0], 0x50); // 'P'
   assert.equal(zip[1], 0x4b); // 'K'
   assert.equal(zip[2], 0x03);
   assert.equal(zip[3], 0x04);
-  assert.ok(zip.length > settings.length + script.length);
+  assert.ok(zip.length > settings.length + script.length + mainGuard.length);
 });

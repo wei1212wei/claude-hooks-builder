@@ -10,6 +10,43 @@
   <meta property="og:title" content="Free Claude Code Hooks &amp; Permissions Studio (.claude/settings.json)" />
   <meta property="og:description" content="Visually generate .claude/settings.json allow/ask/deny rules, PreToolUse bash safety scripts, PostToolUse formatters, and audit existing configs locally in your browser." />
   <meta property="og:url" content="https://wei1212wei.github.io/claude-hooks-builder/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Claude Code Hooks & Permissions Studio",
+        "url": "https://wei1212wei.github.io/claude-hooks-builder/",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "description": "100% browser-local visual .claude/settings.json permission builder, fail-closed PreToolUse exit-2 bash & branch-aware main push hook generator (4-file ZIP kit), and 13-rule local security auditor with 1-click Auto-Fix."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do Claude Code PreToolUse hooks block dangerous Bash commands?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "When a PreToolUse shell hook exits with status code 2 and prints a reason to stderr, Claude Code halts the blocked tool invocation and feeds the reason back to the agent so it can adjust safely."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Claude Code Hooks Studio work if jq is not installed?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Generated v1.2 scripts use 3-tier fail-closed JSON extraction (jq -> node -> python3) and exit 2 if none of those runtimes are available, avoiding fail-open bypasses."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <style>
     :root {
       --bg:#0b1120; --panel:#0f172a; --card:#111827; --border:#1e293b;

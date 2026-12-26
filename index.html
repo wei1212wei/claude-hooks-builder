@@ -131,9 +131,9 @@
 <body>
   <div class="topbar">
     <div class="topbar-inner">
-      <strong>LocalFirst Indie Studio · 27 Free Zero-Backend Tools</strong>
+      <strong>LocalFirst Indie Studio · 30 Free Zero-Backend Tools</strong>
       <nav>
-        <a href="https://wei1212wei.github.io/?lang=en">🏠 All 27 Tools</a>
+        <a href="https://wei1212wei.github.io/?lang=en">🏠 All 30 Tools</a>
         <a href="https://wei1212wei.github.io/claude-hooks-builder/" class="active">🛡️ Claude Hooks</a>
         <a href="https://wei1212wei.github.io/ai-skill-builder/">🧩 SKILL.md</a>
         <a href="https://wei1212wei.github.io/env-secret-redactor/">🔐 Secret Redactor</a>
@@ -146,7 +146,7 @@
   </div>
 
   <div class="wrap">
-    <div class="badge">100% Browser-Local · Zero Server Uploads · Claude Code .claude/settings.json</div>
+    <div class="badge">100% Browser-Local · Zero Server Uploads · Claude Code .claude/settings.json</div><a href="https://weiwave3.gumroad.com/l/ai-coding-vault/LAUNCH25" target="_blank" rel="noopener" style="display:inline-block;background:rgba(251,191,36,0.14);color:#fde68a;border:1px solid rgba(251,191,36,0.45);font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;text-decoration:none;margin-left:8px;margin-bottom:10px;">⚡ 50 Prompts + 10 Stack Rules ($3.75 w/ LAUNCH25) →</a>
     <h1>Claude Code Hooks &amp; Permissions Studio</h1>
     <p class="sub">Visually configure safe <code>.claude/settings.json</code> allow/ask/deny rules, <code>PreToolUse</code> bash guardrails, and <code>PostToolUse</code> auto-formatters — or paste an existing config to audit for <code>Bash(*)</code>, <code>bypassPermissions</code>, and <code>.env</code> leaks.</p>
 
@@ -588,7 +588,7 @@
         { name: '.claude/HOOKS-README.md', data: buildHooksReadme() },
       ]);
       downloadBlob(new Blob([zipBytes], { type: 'application/zip' }), 'claude-guardrails-kit.zip');
-      showToast('builderToast', 'Downloaded claude-guardrails-kit.zip (4 files)');
+      $('builderToast').innerHTML = '✓ Downloaded claude-guardrails-kit.zip (4 files)! Want 50 engineering prompts + 10 lean AGENTS.md templates + CLI redactor? <a href="https://weiwave3.gumroad.com/l/ai-coding-vault/LAUNCH25" target="_blank" rel="noopener" style="color:#fde68a;font-weight:700;">Grab the AI Coding Vault ($3.75 w/ LAUNCH25) →</a>';
     });
 
     // Tabs
